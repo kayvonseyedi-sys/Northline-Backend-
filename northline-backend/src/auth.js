@@ -27,15 +27,21 @@ function verifySession(token) {
 
 const SESSION_COOKIE = 'northline_session';
 
-
+function setSessionCookie(res, token) {
+  // Your frontend (netlify.app) and backend (onrender.com) are on different
+  // domains. SameSite=Lax blocks cookies from being sent on cross-site fetch
+  // requests, which silently breaks login on exactly this kind of two-domain
+  // setup. SameSite=None fixes it, and is safe here because Secure is also
+  // on, meaning the cookie only ever travels over HTTPS.
+  const crossSite = process.env.NODE_ENV === 'production';
   res.cookie(SESSION_COOKIE, token, {
-    httpOnly: true,                 // not readable by JavaScript in the browser — blocks XSS token theft
-    secure: process.env.NODE_ENV === 'production', // HTTPS only in production
-    sameSite: 'lax',
+    httpOnly: true,
+    secure: crossSite,
+    sameSite: crossSite ? 'none' : 'lax',
     maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days, matches JWT expiry above
   });
 }
-function setSessionCookie(res, token) { const crossSite = process.env.NODE_ENV === 'production'; res.cookie(SESSION_COOKIE, token, { httpOnly: true, secure: crossSite, sameSite: crossSite ? 'none' : 'lax', maxAge: 7 * 24 * 60 * 60 * 1000 }); }
+
 function clearSessionCookie(res) {
   res.clearCookie(SESSION_COOKIE);
 }
