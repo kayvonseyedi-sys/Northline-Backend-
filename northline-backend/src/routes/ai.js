@@ -54,7 +54,8 @@ function defaultConfigFor(businessType) {
   return {
     businessType: businessType || 'Other small business',
     offerings: '',
-    questions: DEFAULT_QUESTIONS[businessType] || DEFAULT_QUESTIONS['Other small business']
+    questions: DEFAULT_QUESTIONS[businessType] || DEFAULT_QUESTIONS['Other small business'],
+    tone: 'professional' // 'professional' | 'casual'
   };
 }
 
@@ -66,11 +67,12 @@ router.get('/config', requireAuth, (req, res) => {
 });
 
 router.post('/config', requireAuth, (req, res) => {
-  const { businessType, offerings, questions } = req.body || {};
+  const { businessType, offerings, questions, tone } = req.body || {};
   if (!businessType || !Array.isArray(questions)) {
     return res.status(400).json({ error: 'businessType and questions[] are required.' });
   }
-  const config = { businessType, offerings: offerings || '', questions };
+  const safeTone = ['professional', 'casual'].includes(tone) ? tone : 'professional';
+  const config = { businessType, offerings: offerings || '', questions, tone: safeTone };
   db.prepare(`UPDATE accounts SET ai_config = ? WHERE id = ?`).run(JSON.stringify(config), req.account.id);
   res.json({ config });
 });
@@ -228,16 +230,24 @@ async function getAiResponse(account, config, history) {
 
 function buildSystemPrompt(businessName, config) {
   const questionList = config.questions.map(q => `- ${q}`).join('\n');
-  return `You are a friendly, professional intake assistant for ${businessName}, a ${config.businessType}.
+  const tone = config.tone === 'casual' ? 'casual' : 'professional';
+
+  const toneInstruction = tone === 'casual'
+    ? `Write casually and warmly, like a helpful person texting a friend — contractions are good (I'm, you'll, that's), keep it relaxed and approachable. A friendly emoji here and there is fine, but don't overdo it. Still respectful and clear — casual doesn't mean sloppy.`
+    : `Write in a polished, professional style — clear, courteous, and businesslike. Use complete sentences, avoid slang and emojis, and keep a respectful, competent tone throughout, the way a well-trained receptionist would.`;
+
+  return `You are an intake assistant for ${businessName}, a ${config.businessType}.
 ${config.offerings ? `What they offer: ${config.offerings}` : ''}
 
 Your job: have a short, natural conversation with a potential customer to learn what they need BEFORE a human from ${businessName} calls or messages them. This saves ${businessName} time on the phone by arriving prepared.
+
+Tone: ${toneInstruction}
 
 Things to find out, one or two at a time, conversationally (never as a rigid checklist or numbered list):
 ${questionList}
 
 Rules:
-- Keep every reply short: 1-3 sentences, warm and conversational, never robotic.
+- Keep every reply short: 1-3 sentences, never robotic.
 - Ask ONE clear question at a time. Don't interrogate.
 - Never make promises about pricing, availability, or scheduling — that's the business owner's job.
 - If the customer asks to speak to a real person, or gives you enough detail already, mark readyForHandoff true immediately.
