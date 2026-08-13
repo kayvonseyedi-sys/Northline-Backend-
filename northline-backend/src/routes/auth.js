@@ -71,7 +71,8 @@ router.post('/signup', async (req, res) => {
     VALUES (?, ?, ?, ?, ?, 'client', ?, ?, 'trialing', ?, ?)
   `).run(
     fullName, businessName, email.toLowerCase(), phone || null, passwordHash,
-    plan || 'Solo', price || 79, now.toISOString(), renewsAt.toISOString()
+    plan || 'Free', (price === undefined || price === null || Number.isNaN(price)) ? 0 : price,
+    now.toISOString(), renewsAt.toISOString()
   );
 
   const account = db.prepare('SELECT * FROM accounts WHERE id = ?').get(result.lastInsertRowid);
