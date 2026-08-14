@@ -9,7 +9,11 @@ const router = express.Router();
 // than crashing the whole server over a missing payment key.
 function getStripe() {
   if (!process.env.STRIPE_SECRET_KEY) return null;
-  return require('stripe')(process.env.STRIPE_SECRET_KEY);
+  // Explicitly pinned rather than relying on the installed SDK's default —
+  // newer Stripe accounts use "Managed Payments," which requires at least
+  // this API version. Without pinning it, checkout session creation fails
+  // with a confusing "Managed Payments is not supported" error.
+  return require('stripe')(process.env.STRIPE_SECRET_KEY, { apiVersion: '2025-03-31.basil' });
 }
 
 router.get('/me', requireAuth, (req, res) => {
