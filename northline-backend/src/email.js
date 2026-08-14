@@ -3,13 +3,13 @@
  * needs no extra dependency (uses the built-in fetch, same pattern as the
  * Anthropic integration in routes/ai.js).
  *
- * Setup: create a Resend account, verify your sending domain (e.g. northline.ca),
+ * Setup: create a Resend account, verify your sending domain (e.g. northlineai.app),
  * and set RESEND_API_KEY + EMAIL_FROM in .env. Until RESEND_API_KEY is set,
  * every call here logs to the console instead of sending — nothing breaks in
  * development, but nothing reaches a real inbox either.
  */
 
-const FROM = process.env.EMAIL_FROM || 'Northline <onboarding@northline.ca>';
+const FROM = process.env.EMAIL_FROM || 'Northline <onboarding@northlineai.app>';
 
 async function sendEmail({ to, subject, html }) {
   if (!process.env.RESEND_API_KEY) {

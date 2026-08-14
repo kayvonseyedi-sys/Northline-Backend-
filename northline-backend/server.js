@@ -6,7 +6,7 @@ const cookieParser = require('cookie-parser');
 
 const authRoutes = require('./src/routes/auth');
 const adminRoutes = require('./src/routes/admin');
-const billingRoutes = require('./src/routes/billing');
+const { router: billingRoutes, handleWebhook: billingWebhookHandler } = require('./src/routes/billing');
 const aiRoutes = require('./src/routes/ai');
 const contactRoutes = require('./src/routes/contact');
 
@@ -29,6 +29,9 @@ function checkEnv() {
   if (!process.env.ANTHROPIC_API_KEY) missingOptional.push('ANTHROPIC_API_KEY — AI replies will fail until this is set');
   if (!process.env.RESEND_API_KEY) missingOptional.push('RESEND_API_KEY — emails will log to console instead of sending');
   if (!process.env.FRONTEND_ORIGIN) missingOptional.push('FRONTEND_ORIGIN — CORS will block all browser requests until this is set');
+  if (!process.env.STRIPE_SECRET_KEY) missingOptional.push('STRIPE_SECRET_KEY — real card payments will not work until this is set');
+  if (!process.env.STRIPE_WEBHOOK_SECRET) missingOptional.push('STRIPE_WEBHOOK_SECRET — payment confirmations will fail until this is set');
+  if (!process.env.STRIPE_PRICE_TEAM) missingOptional.push('STRIPE_PRICE_TEAM — the Team plan checkout will fail until this is set');
 
   if (missingOptional.length) {
     console.warn('\n⚠️  Starting, but some features are not fully configured:');
@@ -49,6 +52,13 @@ app.use(cors({
   credentials: true // required so the browser will send/receive the session cookie
 }));
 app.use(cookieParser());
+
+// Stripe webhook needs the raw, unparsed request body to verify its
+// signature — it must be registered BEFORE express.json() below, or the
+// body will already be parsed into an object by the time Stripe's SDK sees
+// it, and signature verification will fail every time.
+app.post('/api/billing/webhook', express.raw({ type: 'application/json' }), billingWebhookHandler);
+
 app.use(express.json());
 
 app.get('/api/health', (req, res) => res.json({ ok: true }));

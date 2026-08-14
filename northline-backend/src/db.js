@@ -38,6 +38,15 @@ try {
   db.exec(`ALTER TABLE accounts ADD COLUMN onboarded INTEGER DEFAULT 0`);
 } catch (err) {}
 
+// Migration-safe: links an account to its real Stripe customer/subscription,
+// once they actually upgrade to a paid plan.
+try {
+  db.exec(`ALTER TABLE accounts ADD COLUMN stripe_customer_id TEXT`);
+} catch (err) {}
+try {
+  db.exec(`ALTER TABLE accounts ADD COLUMN stripe_subscription_id TEXT`);
+} catch (err) {}
+
 db.exec(`
   CREATE TABLE IF NOT EXISTS password_resets (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,

@@ -48,7 +48,7 @@ the widget.
 Password resets, welcome emails, and contact-form notifications go through
 `src/email.js`, using [Resend](https://resend.com). Setup:
 
-1. Create a Resend account and verify your sending domain (e.g. northline.ca) — takes a few minutes via DNS records they provide.
+1. Create a Resend account and verify your sending domain (e.g. northlineai.app) — takes a few minutes via DNS records they provide.
 2. Set `RESEND_API_KEY` and `EMAIL_FROM` in `.env`.
 3. That's it — `/auth/forgot-password`, signup, and the contact form all send for real from that point on.
 
@@ -83,7 +83,7 @@ cp .env.example .env
 
 Edit `.env`:
 - Generate `JWT_SECRET`: `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`
-- Set `FRONTEND_ORIGIN` to wherever your pages are actually hosted (e.g. `https://northline.ca`)
+- Set `FRONTEND_ORIGIN` to wherever your pages are actually hosted (e.g. `https://northlineai.app`)
 - Set `OWNER_EMAIL` and a strong `OWNER_PASSWORD` (12+ characters)
 
 Create your admin login (run once):
